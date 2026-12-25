@@ -5,6 +5,9 @@ from openai import OpenAI
 from pydantic import BaseModel
 from datetime import datetime, timedelta, timezone
 
+import re
+from datetime import date
+
 class CustomerIntent(BaseModel):
 
     language: Literal["en", "hi", "hinglish", "ta"]
@@ -73,6 +76,11 @@ from the supplied current date in IST.
 Return the actual requested offset even if the date
 may not be allowed by business rules.
 The backend will validate the date.
+
+If a locally extracted explicit date offset is provided,
+use it for a delivery scheduling request or date-only reply.
+Do not infer a scheduling intent solely from the offset
+when the customer clearly requests a different action.
 """
 
 
@@ -115,6 +123,62 @@ def mask_for_llm(text):
     return " ".join(safe_tokens)
 
 
+MONTHS = {
+    name: i for i, name in enumerate(
+        "january february march april may june july august september october november december".split(),
+        1
+    )
+}
+
+MONTHS.update({
+    name[:3]: i for name, i in list(MONTHS.items())
+})
+
+MONTH_PATTERN = "|".join(
+    sorted(MONTHS, key=len, reverse=True)
+)
+
+DATE_PATTERN = re.compile(
+    rf"(?<!\w)(?:(?P<day>\d{{1,2}})(?:st|nd|rd|th)?\s+"
+    rf"(?P<month>{MONTH_PATTERN})(?:\s+(?P<year>\d{{4}}))?"
+    r"|(?P<iso>\d{4}-\d{2}-\d{2})"
+    r"|(?P<dmy>\d{1,2}/\d{1,2}/\d{4}))(?!\w)",
+    re.I
+)
+
+
+def explicit_date_offset(text, today):
+    matches = list(DATE_PATTERN.finditer(text))
+
+    if len(matches) != 1:
+        return None
+
+    m = matches[0]
+
+    try:
+        if m["iso"]:
+            parsed = date.fromisoformat(m["iso"])
+
+        elif m["dmy"]:
+            parsed = datetime.strptime(
+                m["dmy"], "%d/%m/%Y"
+            ).date()
+
+        else:
+            year = int(m["year"] or today.year)
+            month = MONTHS[m["month"].lower()]
+            day = int(m["day"])
+
+            if not m["year"] and (today.month, month) == (12, 1):
+                year += 1
+
+            parsed = date(year, month, day)
+
+        return (parsed - today).days
+
+    except ValueError:
+        return None
+
 def analyze_message(text, current_language="en"):
 
     client = OpenAI(
@@ -126,6 +190,7 @@ def analyze_message(text, current_language="en"):
     today = datetime.now(
         timezone(timedelta(hours=5, minutes=30))
     ).date()
+    offset = explicit_date_offset(text, today)
     response = client.responses.parse(
         model=os.environ["OPENAI_MODEL"],
         input=[
@@ -139,6 +204,7 @@ def analyze_message(text, current_language="en"):
                     f"Current date in IST: {today.isoformat()}\n"
                     f"Current weekday: {today:%A}\n"
                     f"Current language: {current_language}\n"
+                    f"Locally extracted explicit date offset: {offset}\n"
                     f"Customer message: {safe_text}"
                 )
             }
@@ -152,7 +218,15 @@ def analyze_message(text, current_language="en"):
     if response.output_parsed is None:
         raise ValueError("No valid structured output")
 
-    return response.output_parsed
+    result = response.output_parsed
+
+    if offset is not None and result.intent in (
+        "reschedule", "unknown"
+    ):
+        result.day_offset = offset
+
+    return result
+
 # Common delivery words only; never whitelist addresses or customer names.
 SAFE_WORDS.update("""
 a an the is it this that was am are be for to of on in at from
