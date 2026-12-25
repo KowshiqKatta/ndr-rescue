@@ -118,7 +118,7 @@ class TMSClient:
             except httpx.TransportError:
 
                 if attempt == max_attempts - 1:
-                    response.raise_for_status()
+                    raise
 
                 print(f"Network error. Retrying in {delay:.2f}s")
 
@@ -131,9 +131,6 @@ class TMSClient:
                     response.raise_for_status()
                     return response
 
-                if attempt == max_attempts - 1:
-                    response.raise_for_status()
-
                 if status == 429:
                     delay = max(
                         delay,
@@ -141,6 +138,9 @@ class TMSClient:
                     )
 
                     self.rate_limiter.defer(delay)
+
+                if attempt == max_attempts - 1:
+                    response.raise_for_status()
 
                 print(f"HTTP {status}. Retrying in {delay:.2f}s")
 
@@ -220,6 +220,36 @@ class TMSClient:
             json_body={},
             idempotency_key=idempotency_key
         ).json()
+
+    def get_ndr_by_awb(self, awb):
+
+        response = self._get_with_retries(
+            "/v1/ndr",
+            params={
+                "awb": awb,
+                "status": "open",
+                "page": 1,
+                "per_page": 50
+            }
+        )
+
+        events = response.json()["data"]
+
+        matches = [
+            event for event in events
+            if event["awb"] == awb
+        ]
+
+        if not matches:
+            return None
+
+        return max(
+            matches,
+            key=lambda event: (
+                event.get("attempt_no", 0),
+                event.get("attempted_at", "")
+            )
+        )
 
     def close(self):
         self.client.close()
