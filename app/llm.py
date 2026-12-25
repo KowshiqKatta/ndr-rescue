@@ -3,7 +3,7 @@ from typing import Literal
 
 from openai import OpenAI
 from pydantic import BaseModel
-
+from datetime import datetime, timedelta, timezone
 
 class CustomerIntent(BaseModel):
 
@@ -67,6 +67,12 @@ Do not guess their contents.
 
 You classify intentions only.
 You do not execute operations or promise outcomes.
+
+For explicit weekday names, calculate the day offset
+from the supplied current date in IST.
+Return the actual requested offset even if the date
+may not be allowed by business rules.
+The backend will validate the date.
 """
 
 
@@ -117,7 +123,9 @@ def analyze_message(text, current_language="en"):
     )
 
     safe_text = mask_for_llm(text)
-
+    today = datetime.now(
+        timezone(timedelta(hours=5, minutes=30))
+    ).date()
     response = client.responses.parse(
         model=os.environ["OPENAI_MODEL"],
         input=[
@@ -128,6 +136,8 @@ def analyze_message(text, current_language="en"):
             {
                 "role": "user",
                 "content": (
+                    f"Current date in IST: {today.isoformat()}\n"
+                    f"Current weekday: {today:%A}\n"
                     f"Current language: {current_language}\n"
                     f"Customer message: {safe_text}"
                 )
@@ -165,3 +175,8 @@ paas pagal baar kyun bekaar dimaag khao tum log
 வாங்குகிறேன் நீங்கள் பயனற்றவர்கள் தொல்லை செய்யாதீர்கள்
 மேட்ச் யார் ஜெயித்தார்
 """.casefold().split())
+
+SAFE_WORDS.update("""
+monday tuesday wednesday thursday
+friday saturday sunday
+""".split())
