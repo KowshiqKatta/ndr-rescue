@@ -51,6 +51,35 @@ class ConsoleTests(unittest.TestCase):
         self.assertNotIn("pending_action", detail)
         self.assertIn("messages",detail)
 
+    def test_shipment_timeline_across_ndrs(self):
+        sibling = self.new("demo-key", "N2", "A1")
+        self.new("demo-key", "N3", "A2")
+        self.new("evaluator-key", "N4", "A1")
+
+        response = self.client.post(
+            f"/api/ops/conversations/{sibling}/takeover",
+            auth=self.auth
+        )
+        self.assertEqual(response.status_code, 200)
+
+        expected = [
+            ("N1", "CONVERSATION_STARTED"),
+            ("N2", "CONVERSATION_STARTED"),
+            ("N2", "OPERATOR_TAKEOVER"),
+        ]
+
+        for cid in (self.cid, sibling):
+            response = self.client.get(
+                f"/api/ops/conversations/{cid}",
+                auth=self.auth
+            )
+            self.assertEqual(response.status_code, 200)
+            timeline = response.json()["timeline"]
+            self.assertEqual(
+                [(e["ndr_id"], e["event_type"]) for e in timeline],
+                expected
+            )
+
     def test_public_chat_scope(self):
         self.assertEqual(self.client.get(f"/chat/{self.cid}").status_code,200)
         self.assertEqual(self.client.get(f"/api/chat/{self.other_id}").status_code,404)

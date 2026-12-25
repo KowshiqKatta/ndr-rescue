@@ -16,7 +16,7 @@ A multilingual, sandbox-integrated assistant for recovering failed deliveries us
 | M4 Write-back & timeline | Live reattempt, RTO, prepaid initiation and opt-out tested against sandbox TMS; deployed address correction and dashboard write-backs reviewed. |
 | M5 Operations console | Deployed dashboard with automatic polling, filters, conversation history, timeline, write-backs and verified human takeover with operator replies. |
 | M6 Safety | Local masking, confirmation gates and deterministic STOP. Remote opted_out=True and CUSTOMER_OPTED_OUT event independently verified. |
-| Engineering | Public Railway deployment, persistent SQLite volume, single worker, 25/25 offline tests passed and basic repository secret scan passed. |
+| Engineering | Public Railway deployment, persistent SQLite volume, single worker, 26/26 offline tests passed and basic repository secret scan passed. |
 | Optional evaluations | 55/55 address extraction on supplied address examples (not full end-to-end/hidden evaluation); complete 300-conversation run and cost-per-rescue remain future work |
 
 ## Stack
@@ -89,6 +89,8 @@ See [deployment steps](DEPLOYMENT.md). Use a single process and a persistent SQL
 
 ## Validation and limitations
 
-On 25 December 2026, all 25 automated tests passed twice in the developer environment. The final run took 2.781 seconds. Manual live tests additionally verified deployed workflows and persistence. The tests mock TMS and LLM in order to exercise orchestration reliably. Free-host cold starts and usage limits remain deployment risks. The web channel simulates WhatsApp; no actual outbound messaging is sent. Rescue action rate is a proxy, not actual completed delivery, RTO reduction, or realized savings. The local parser handles structured address forms and may require clarification for other formats. Full evaluation, automated pending-write reconciliation, flexible operator replies, webhook prioritization and production access control are next steps.
+On 25 December 2026, all 25 automated tests passed twice in the developer environment. After adding the shipment-level timeline regression test, all 26 tests passed in 1.700 seconds. Manual live tests additionally verified deployed workflows and persistence. The tests mock TMS and LLM in order to exercise orchestration reliably. Free-host cold starts and usage limits remain deployment risks. The web channel simulates WhatsApp; no actual outbound messaging is sent. Rescue action rate is a proxy, not actual completed delivery, RTO reduction, or realized savings. The local parser handles structured address forms and may require clarification for other formats. Full evaluation, automated pending-write reconciliation, flexible operator replies, webhook prioritization and production access control are next steps.
 
 [Architecture](ARCHITECTURE.md) · [Discovery](docs/discovery.md) · [AI usage log](docs/AI_USAGE.md)
+
+The operations console aggregates timeline events across all NDR conversations sharing the same AWB and tenant.

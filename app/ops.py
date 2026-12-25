@@ -165,7 +165,13 @@ def conversation_detail(cid: str):
     with get_db() as conn:
         c = select_conversation(conn, cid)
         messages = public_messages(conn, cid)
-        timeline = [dict(r) for r in conn.execute("SELECT event_type,details,created_at FROM timeline_events WHERE conversation_id=? ORDER BY id", (cid,))]
+        timeline = [dict(r) for r in conn.execute("""
+            SELECT t.event_type, t.details, t.created_at, c.ndr_id
+            FROM timeline_events t
+            JOIN conversations c ON c.id = t.conversation_id
+            WHERE c.tenant_scope = ? AND c.awb = ?
+            ORDER BY t.id
+        """, (c["tenant_scope"], c["awb"]))]
         actions = [dict(r) for r in conn.execute("SELECT action_type,status,created_at,updated_at FROM actions WHERE conversation_id=? ORDER BY created_at,rowid", (cid,))]
         return {"id":cid,"awb":c["awb"],"ndr_id":c["ndr_id"],"language":c["language"],
                 "state":effective_state(conn,c),"messages":messages,"timeline":timeline,"actions":actions}

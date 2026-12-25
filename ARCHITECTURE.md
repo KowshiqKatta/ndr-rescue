@@ -109,3 +109,5 @@ The tenant scope derives from a hash of the sandbox key. One shipment may have m
 - The backend still validates the requested date and requires customer confirmation before executing a write.
 - Privacy masking can over-redact harmless words. It reduces disclosure risk but is not complete anonymization.
 - Human takeover, operator replies and remote opt-out were verified during the deployed sandbox tests.
+
+The shipment timeline aggregates locally recorded events across all NDR conversations for the same tenant and AWB, while conversation messages remain individually scoped.
