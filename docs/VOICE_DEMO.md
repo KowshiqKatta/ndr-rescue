@@ -35,3 +35,11 @@ single synthetic shipment selected for the demo.
 
 The official create-call API is https://www.twilio.com/docs/voice/api/call-resource .
 Voice expenses are separate from OpenAI and Railway usage; inspect the provider.
+
+## Live verification (25 December 2026)
+
+The deployed reminder worker triggered its armed test shipment after the one
+reminder and human handoff. The timeline showed `VOICE_CALL_REQUESTED` and
+`VOICE_CALL_ACCEPTED` (queued), and the developer confirmed that their verified
+phone rang. The developer declined the call; audio playback and completed call
+status were not verified. See [evaluation evidence](EVALUATION.md).

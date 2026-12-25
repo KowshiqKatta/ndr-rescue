@@ -24,12 +24,14 @@ No TMS or OpenAI API credentials are required to access the dashboard.
 | M4 Write-back & timeline | Live reattempt, RTO, prepaid initiation and opt-out tested against sandbox TMS; deployed address correction and dashboard write-backs reviewed. |
 | M5 Operations console | Deployed dashboard with automatic polling, filters, conversation history, timeline, write-backs and verified human takeover with operator replies. |
 | M6 Safety | Local masking, confirmation gates and deterministic STOP. Remote opted_out=True and CUSTOMER_OPTED_OUT event independently verified. |
-| Engineering | Public Railway deployment, persistent SQLite volume, single worker, 26/26 offline tests passed and basic repository secret scan passed. |
-| Optional evaluations | 55/55 address extraction on supplied address examples (not full end-to-end/hidden evaluation); full replay harness implemented; see G1 below for the actual run and cost calculation |
+| Engineering | Public Railway deployment, persistent SQLite volume, single worker, 34/34 offline tests passed and basic repository secret scan passed. |
+| G1 Evaluation | [300/300 replayed, 294 correct (98%), 180 correct verified rescue actions](docs/EVALUATION.md); estimated ₹1.10096 model cost for the run |
+| G2 Brand config | Validated tone, allowed languages and actions; tested enforcement before write, deployed brand display and tone |
+| Bonus | Native Hindi/Tamil script, sandbox PIN serviceability and a live test-only outbound call verified to the developer’s phone (declined) |
 
 ## Stack
 
-Python 3.14, FastAPI/Uvicorn, HTTPX, SQLite, Pydantic, OpenAI structured output, Fernet encryption, HTML/CSS/vanilla JS. No real customer calls or payment collection.
+Python 3.14, FastAPI/Uvicorn, HTTPX, SQLite, Pydantic, OpenAI structured output, Fernet encryption, HTML/CSS/vanilla JS. No calls to seed customers or real payment collection; optional voice demo calls only a verified test recipient.
 
 ## Local setup (Windows PowerShell)
 
@@ -97,7 +99,7 @@ See [deployment steps](DEPLOYMENT.md). Use a single process and a persistent SQL
 
 ## Validation and limitations
 
-On 25 December 2026, all 25 automated tests passed twice in the developer environment. After adding the shipment-level timeline regression test, all 26 tests passed in 1.700 seconds. Manual live tests additionally verified deployed workflows and persistence. The tests mock TMS and LLM in order to exercise orchestration reliably. Free-host cold starts and usage limits remain deployment risks. The web channel simulates WhatsApp; no actual outbound messaging is sent. Rescue action rate is a proxy, not actual completed delivery, RTO reduction, or realized savings. The local parser handles structured address forms and may require clarification for other formats. Full evaluation execution, automated pending-write reconciliation, flexible operator replies, webhook prioritization and production access control remain verification or follow-up work.
+On 25 December 2026, all 25 automated tests passed twice in the developer environment. After adding the shipment-level timeline regression test, all 26 tests passed in 1.700 seconds. Manual live tests additionally verified deployed workflows and persistence. The tests mock TMS and LLM in order to exercise orchestration reliably. Free-host cold starts and usage limits remain deployment risks. The web channel simulates WhatsApp; no actual outbound WhatsApp messaging is sent. Rescue action rate is a proxy, not actual completed delivery, RTO reduction, or realized savings. The local parser handles structured address forms and may require clarification for other formats. Automated pending-write reconciliation, flexible operator replies, webhook prioritization and production access control remain verification or follow-up work.
 
 [Architecture](ARCHITECTURE.md) · [Discovery](docs/discovery.md) · [AI usage log](docs/AI_USAGE.md)
 
@@ -161,6 +163,9 @@ See [voice setup](docs/VOICE_DEMO.md).
 
 Hindi and Tamil native-script rescheduling and the updated shipment timeline
 were successfully verified on the deployed application on 25 December 2026.
-The optional-feature changes passed 34 offline tests in the development
-workspace; the live 300-case run and app-triggered voice call are pending
-verification by the developer.
+The developer ran all 34 offline tests successfully (3.213 seconds) and completed
+all 300 supplied conversations with the actual configured model: 294 correct
+(98.0%), 180 correct verified rescue actions, estimated model-only cost ₹1.10096.
+The live deployed voice escalation rang the developer’s verified phone; the
+call was declined, so audio playback was not verified. See the complete
+[results and limitations](docs/EVALUATION.md).

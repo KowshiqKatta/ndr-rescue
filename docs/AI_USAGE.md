@@ -16,7 +16,7 @@ Verification and corrections performed during the build:
 - AI also helped diagnose the SQLite volume path mismatch. The developer corrected the mount configuration and verified persistence across redeployment.
 - The developer's final basic repository scan passed across 42 tracked paths and 54 historical objects. This does not guarantee that every possible secret is absent.
 
-The full 300-conversation evaluation and production ROI measurement have not been performed. Do not publish credentials, customer PII, raw datasets or database files.
+Production ROI measurement has not been performed. Do not publish credentials, customer PII, raw datasets or database files.
 
 - AI-assisted review identified a shipment-level timeline improvement. The developer implemented and tested aggregation across NDRs with tenant isolation. All 26 automated tests passed in 1.700 seconds.
 
@@ -25,5 +25,10 @@ The full 300-conversation evaluation and production ROI measurement have not bee
   cost estimation, brand policy validation and a single-attempt, test-only
   Twilio escalation after the one reminder. The assistant ran all 34 offline
   regression tests successfully in the development workspace. The developer
-  verified native Hindi and Tamil rescheduling live; the full real-model
-  corpus run and app-triggered provider call are separate pending checks.
+  verified native Hindi and Tamil rescheduling live. The developer then ran all
+  34 tests successfully in 3.213 seconds and a full real-model 300-case replay:
+  294 correct (98.0%), 180 correct verified rescue actions, and estimated model
+  cost ₹1.10096. The deployed no-reply workflow triggered a real call to the
+  developer’s verified test phone, which rang and was declined. Playback was not
+  verified. AI assisted with the resulting evidence summary and limitations in
+  [EVALUATION.md](EVALUATION.md); no raw dataset or private identifiers were published.
