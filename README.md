@@ -4,7 +4,15 @@ Forward Deployed Engineer build project for AccioJob India AI Open Round 2.
 A multilingual, sandbox-integrated assistant for recovering failed deliveries using a web messaging interface, explicit customer confirmation and an operations console.
 
 > **Live demo:** [Operations dashboard](https://ndr-rescue-production-aa087eb4.up.railway.app/ops) | [API documentation](https://ndr-rescue-production-aa087eb4.up.railway.app/docs) | [Health check](https://ndr-rescue-production-aa087eb4.up.railway.app/health).
-> Reviewer access requires the configured sandbox-only operations login, to be provided separately. Never share TMS or OpenAI API keys publicly.
+
+### Reviewer access
+
+- Operations dashboard: https://ndr-rescue-production-aa087eb4.up.railway.app/ops
+- Test username: ops
+- Test password: Shared privately with the AccioJob evaluation team.
+
+The login is restricted to sandbox operations.
+No TMS or OpenAI API credentials are required to access the dashboard.
 
 ## What works / feature status
 
