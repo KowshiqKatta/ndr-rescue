@@ -7,9 +7,13 @@ Verification and corrections performed during the build:
 - Developer ran the local FastAPI services, live evaluator-shaped chat conversations and dashboard.
 - Live tests exposed a cancellation intent ambiguity; a deterministic explicit refusal rule was added and retested successfully.
 - Sandbox read-back showed PREPAID_PENDING and PAYMENT_LINK_SENT, correcting the original verifier's overly narrow PREPAID expectation.
-- STOP followed by HELLO returned no reply locally. Remote opted_out verification must still be recorded if not already tested.
-- Assistant ran 25 offline tests using fake TMS and mocked intent classification, including an import-only shim where the assistant environment lacked the user's SDK/rate-limiter source; the developer should rerun these tests in the actual project.
-- Assistant matched 55 supplied address cases using the local parser, not full end-to-end evaluation. Live PIN/address write-back remains to be verified before claiming a pass.
-- The developer visually examined the local dashboard with real conversation records. Public deployment and persistence verification are still required.
+- STOP followed by HELLO returned no reply locally. The deployed UI disabled customer input after STOP. An independent TMS read confirmed opted_out=True and CUSTOMER_OPTED_OUT.
+- AI assisted with the automated tests and preliminary verification. The developer subsequently ran all 25 tests twice in the actual Windows project environment; both runs passed.
+- AI-assisted preliminary evaluation matched 55 supplied address examples using the local parser, not a full end-to-end evaluation. Deployed address correction and masked dashboard history were subsequently reviewed.
+- The developer deployed the application to Railway and manually verified reattempt scheduling, prepaid initiation, address correction, opt-out, human takeover and persistent conversation history.
 
-Review this record, add your own test outputs/decisions and adjust claims before submission. Do not publish credentials, database files, raw customer datasets, chat transcripts with PII or API responses containing personal information.
+- Regression testing exposed missing weekday and written-date interpretation. AI suggested a targeted local extraction approach; the developer applied, deployed and retested it successfully.
+- AI also helped diagnose the SQLite volume path mismatch. The developer corrected the mount configuration and verified persistence across redeployment.
+- The developer's final basic repository scan passed across 42 tracked paths and 54 historical objects. This does not guarantee that every possible secret is absent.
+
+The full 300-conversation evaluation and production ROI measurement have not been performed. Do not publish credentials, customer PII, raw datasets or database files.

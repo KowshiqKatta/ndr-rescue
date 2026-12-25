@@ -3,7 +3,8 @@
 Forward Deployed Engineer build project for AccioJob India AI Open Round 2.
 A multilingual, sandbox-integrated assistant for recovering failed deliveries using a web messaging interface, explicit customer confirmation and an operations console.
 
-> **Demo deployment:** Add the verified public URL here after deploying. Test login: username `ops` (or configured value); password is the limited sandbox demo password supplied to reviewers via the submission notes, not a TMS/API secret. For local testing, set your own OPS_USERNAME and OPS_PASSWORD in .env.
+> **Live demo:** [Operations dashboard](https://ndr-rescue-production-aa087eb4.up.railway.app/ops) | [API documentation](https://ndr-rescue-production-aa087eb4.up.railway.app/docs) | [Health check](https://ndr-rescue-production-aa087eb4.up.railway.app/health).
+> Reviewer access requires the configured sandbox-only operations login, to be provided separately. Never share TMS or OpenAI API keys publicly.
 
 ## What works / feature status
 
@@ -11,11 +12,11 @@ A multilingual, sandbox-integrated assistant for recovering failed deliveries us
 |---|---|
 | M1 Discovery | [Discovery note](docs/discovery.md) |
 | M2 TMS integration | Bearer auth, pagination, rate limiting, transient retry/backoff, stable idempotency key; live pagination and duplicate-write exercise |
-| M3 Agent | Reason openings, language-specific templates, structured intent, rescheduling, prepaid, refusal/RTO, local address/PIN path, one reminder, polite closure |
-| M4 Write-back & timeline | Persistent actions, read-back verification, local per-conversation event history. Live reschedule/RTO verified; prepaid pending and payment-link event observed; new verifier tested offline; live address write pending |
-| M5 Operations console | Live local dashboard, filters, chat/timeline/actions, takeover and approved human replies; 25 offline tests cover core and UI API behaviors |
-| M6 Safety | Masking, local address handling, strict confirmation and no unauthorized promises; local STOP followed by HELLO verified. Confirm remote opt-out flag before final claim |
-| Engineering | SQLite with one worker, tests and docs, Docker deployment files; public deployment needs verification |
+| M3 Agent | Implemented multilingual intent classification, rescheduling, explicit date extraction, address correction, prepaid initiation, refusal/RTO, reminders and safety controls. |
+| M4 Write-back & timeline | Live reattempt, RTO, prepaid initiation and opt-out tested against sandbox TMS; deployed address correction and dashboard write-backs reviewed. |
+| M5 Operations console | Deployed dashboard with automatic polling, filters, conversation history, timeline, write-backs and verified human takeover with operator replies. |
+| M6 Safety | Local masking, confirmation gates and deterministic STOP. Remote opted_out=True and CUSTOMER_OPTED_OUT event independently verified. |
+| Engineering | Public Railway deployment, persistent SQLite volume, single worker, 25/25 offline tests passed and basic repository secret scan passed. |
 | Optional evaluations | 55/55 address extraction on supplied address examples (not full end-to-end/hidden evaluation); complete 300-conversation run and cost-per-rescue remain future work |
 
 ## Stack
@@ -79,7 +80,7 @@ Response: `{"messages":[{"text":"..."}]}`. TMS write-backs are synchronous after
 2. In the customer chat request delivery at a valid date/slot, confirm, verify the timeline/write-back.
 3. Start another case, test prepaid or corrected address, verify the real TMS state.
 4. For a different open case, click takeover, send a customer message and have the operator reply.
-5. Send STOP in a fresh conversation, then HELLO; verify remote opt_out and suppression.
+5. Send STOP in a fresh conversation; verify disabled customer input on the web UI, no subsequent automated replies and the remote opt-out flag.
 6. View filtered metrics, timeline and write-backs.
 
 ## Deployment
@@ -88,6 +89,6 @@ See [deployment steps](DEPLOYMENT.md). Use a single process and a persistent SQL
 
 ## Validation and limitations
 
-Run tests yourself after changes, and document actual live checks. The tests mock TMS and LLM in order to exercise orchestration reliably. Free-host cold starts and usage limits remain deployment risks. The web channel simulates WhatsApp; no actual outbound messaging is sent. Rescue action rate is a proxy, not actual completed delivery, RTO reduction, or realized savings. The local parser handles structured address forms and may require clarification for other formats. Full evaluation, automated pending-write reconciliation, flexible operator replies, webhook prioritization and production access control are next steps.
+On 25 December 2026, all 25 automated tests passed twice in the developer environment. The final run took 2.781 seconds. Manual live tests additionally verified deployed workflows and persistence. The tests mock TMS and LLM in order to exercise orchestration reliably. Free-host cold starts and usage limits remain deployment risks. The web channel simulates WhatsApp; no actual outbound messaging is sent. Rescue action rate is a proxy, not actual completed delivery, RTO reduction, or realized savings. The local parser handles structured address forms and may require clarification for other formats. Full evaluation, automated pending-write reconciliation, flexible operator replies, webhook prioritization and production access control are next steps.
 
 [Architecture](ARCHITECTURE.md) · [Discovery](docs/discovery.md) · [AI usage log](docs/AI_USAGE.md)

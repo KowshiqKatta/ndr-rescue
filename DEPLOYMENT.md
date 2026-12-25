@@ -31,8 +31,7 @@ git check-ignore .env data/ndr_rescue.db
 
 The helper pins only direct runtime packages that are already installed.
 Keep your original requirements.txt too. The Docker base matches your local
-Python 3.14. The actual Linux image build is not yet verified; inspect build
-logs and resolve package wheel problems if they arise.
+Python 3.14. The Linux Docker build and deployment were verified on Railway.
 
 Ensure these are excluded in your existing .gitignore; add missing lines:
 ```
@@ -148,3 +147,14 @@ replica, one worker. Do not add a start command override unless needed.
 - OpenAI usage is separate from hosting. Use your existing API account and
   monitor its actual usage; the public evaluation hooks can consume credits.
   Keep credentials appropriately scoped.
+
+## Verified deployment ? 25 December 2026
+
+- URL: https://ndr-rescue-production-aa087eb4.up.railway.app
+- Health endpoint: /health
+- Operations dashboard: /ops
+- Persistent volume mount: /data
+- Database path: /data/ndr_rescue.db
+- One service replica and one application worker.
+- Live conversations and conversation history survived redeployment.
+- The workspace currently uses Railway's 30-day trial. Transition to the permanent Free plan and continued availability through 31 January 2027 remain operational risks.

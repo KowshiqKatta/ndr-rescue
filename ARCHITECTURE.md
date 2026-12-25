@@ -40,7 +40,7 @@ The evaluator creates a conversation with `POST /api/eval/conversations` and the
 | app/tms/client.py | Authenticated paginated reads, retries, stable idempotent writes |
 | app/tms/rate_limiter.py | One-process per-key rate limit |
 | app/conversations.py | Multilingual opening templates, encrypted tenant credentials, deduplicated conversation creation |
-| app/llm.py | Pydantic typed intent, privacy vocabulary, OpenAI structured response |
+| app/llm.py | Typed intent classification, privacy vocabulary, local explicit calendar-date extraction, OpenAI structured response |
 | app/agent.py | State machine, confirmation, action persistence, local rules, write verification |
 | app/address.py | Local structured address/PIN parsing |
 | app/action_executor.py | Dispatch supported TMS operations and verify observed effects |
@@ -101,3 +101,11 @@ The tenant scope derives from a hash of the sandbox key. One shipment may have m
 - A simulated web chat avoids WhatsApp provider credentials/cost. Manual replies use approved localized templates. A production channel needs verified customer identity and consent management.
 - Free hosting can sleep, exhaust quota, or experience cold starts. A restart does not erase SQLite when a persistent volume is mounted and the same credential secret is retained.
 - Metrics represent verified rescue actions, not actual delivery success. Physical outcome feeds and token-cost instrumentation are needed for real ROI measurement.
+
+## Lessons from live deployment
+
+- A relative SQLite path initially pointed to ephemeral container storage. Setting NDR_DB_PATH=/data/ndr_rescue.db to match the persistent volume fixed conversation loss across redeployments.
+- Conservative masking initially removed weekday names and explicit calendar dates. Weekday support and local date extraction improved scheduling without allowing arbitrary customer numbers into LLM inputs.
+- The backend still validates the requested date and requires customer confirmation before executing a write.
+- Privacy masking can over-redact harmless words. It reduces disclosure risk but is not complete anonymization.
+- Human takeover, operator replies and remote opt-out were verified during the deployed sandbox tests.
