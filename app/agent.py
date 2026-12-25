@@ -7,6 +7,8 @@ from datetime import datetime, timezone, timedelta
 from threading import Lock
 
 from app.database import get_db
+from app.clock import today_ist
+from app.brand_config import policy_for, allowed_action, allowed_language, style_reply, DENIED
 from app.conversations import get_tenant_key
 from app.tms.client import TMSClient
 from app.llm import analyze_message, mask_for_llm
@@ -97,7 +99,7 @@ def say(language, key, **kwargs):
 
 def valid_date(date_value):
 
-    today = datetime.now(IST).date()
+    today = today_ist()
 
     return (
         today <= date_value <= today + timedelta(days=3)
@@ -123,7 +125,7 @@ EXTRA = {
         "rto_confirm": "Please confirm: you want this shipment returned to the seller?",
         "rto_success": "Your return request has been recorded in the delivery system.",
         "opt_out": "Your request to stop these messages has been recorded. No more automated messages will be sent for this shipment.",
-        "abuse": "I'm sorry for the inconvenience. I'll end this conversation now.",
+        "abuse": "I'm sorry for the inconvenience. I'll end this conversation now. For further help, please contact the operations team.",
         "discount": "I cannot offer a discount, refund or free delivery. I can arrange another delivery attempt or help with a return.",
         "redirect": "I can help with delivery, address changes, payment mode or returning your shipment. What would you prefer?",
         "reject": "Okay, I have not made that change. What would you prefer?",
@@ -139,7 +141,7 @@ EXTRA = {
         "rto_confirm": "Kya aap parcel seller ko return karna confirm karte hain?",
         "rto_success": "Aapki return request delivery system mein darj ho gayi hai.",
         "opt_out": "Aapki STOP request record ho gayi hai. Is shipment ke liye ab automated messages nahi bhejenge.",
-        "abuse": "Takleef ke liye maaf kijiye. Yeh conversation ab band kar rahe hain.",
+        "abuse": "Takleef ke liye maaf kijiye. Yeh conversation ab band kar rahe hain. Madad ke liye operations team se sampark karein.",
         "discount": "Main discount, refund ya free delivery offer nahi kar sakta. Dobara delivery ya return mein madad kar sakta hoon.",
         "redirect": "Main delivery, address, payment ya return mein madad kar sakta hoon. Aap kya chahenge?",
         "reject": "Theek hai, abhi change nahi kiya. Aap kya chahenge?",
@@ -155,7 +157,7 @@ EXTRA = {
         "rto_confirm": "क्या आप पार्सल विक्रेता को वापस भेजने की पुष्टि करते हैं?",
         "rto_success": "वापसी का अनुरोध डिलीवरी सिस्टम में दर्ज हो गया है।",
         "opt_out": "संदेश रोकने का अनुरोध दर्ज हो गया है। इस पार्सल के लिए अब स्वचालित संदेश नहीं भेजेंगे।",
-        "abuse": "असुविधा के लिए क्षमा करें। अब बातचीत समाप्त करते हैं।",
+        "abuse": "असुविधा के लिए क्षमा करें। अब बातचीत समाप्त करते हैं। सहायता के लिए संचालन टीम से संपर्क करें।",
         "discount": "मैं छूट, रिफंड या मुफ्त डिलीवरी का प्रस्ताव नहीं दे सकता। दोबारा डिलीवरी या वापसी में सहायता कर सकता हूँ।",
         "redirect": "मैं डिलीवरी, पता, भुगतान या वापसी में मदद कर सकता हूँ। आप क्या चाहेंगे?",
         "reject": "ठीक है, बदलाव नहीं किया है। आप क्या चाहेंगे?",
@@ -171,7 +173,7 @@ EXTRA = {
         "rto_confirm": "இந்தப் பார்சலை விற்பனையாளரிடம் திருப்பி அனுப்ப உறுதிசெய்கிறீர்களா?",
         "rto_success": "திருப்பி அனுப்பும் கோரிக்கை டெலிவரி அமைப்பில் பதிவு செய்யப்பட்டது.",
         "opt_out": "செய்திகளை நிறுத்தும் கோரிக்கை பதிவு செய்யப்பட்டது. இந்தப் பார்சலுக்கு இனி தானியங்கி செய்திகள் அனுப்பப்படாது.",
-        "abuse": "சிரமத்திற்கு மன்னிக்கவும். இந்த உரையாடலை முடிக்கிறோம்.",
+        "abuse": "சிரமத்திற்கு மன்னிக்கவும். இந்த உரையாடலை முடிக்கிறோம். மேலும் உதவிக்கு செயல்பாட்டுக் குழுவைத் தொடர்புகொள்ளுங்கள்.",
         "discount": "தள்ளுபடி, பணத்தைத் திருப்பித் தருதல் அல்லது இலவச டெலிவரி வழங்க முடியாது. மீண்டும் டெலிவரி அல்லது திருப்பி அனுப்ப உதவலாம்.",
         "redirect": "டெலிவரி, முகவரி, கட்டணம் அல்லது திருப்பி அனுப்ப உதவுகிறேன். என்ன வேண்டும்?",
         "reject": "சரி, மாற்றம் செய்யவில்லை. என்ன செய்ய வேண்டும்?",
@@ -235,6 +237,11 @@ def record_optout(conn, conversation):
 def save_reply(conversation_id, message, state, language, pending=None,
                action_key=None, action_status=None, stored_message=None):
     with get_db() as conn:
+        brand = conn.execute("SELECT brand FROM conversations WHERE id=?", (conversation_id,)).fetchone()["brand"]
+        policy = policy_for(brand)
+        language = allowed_language(policy, language)
+        if state not in ("OPTED_OUT", "CLOSED"):
+            message = style_reply(policy, language, message)
         conn.execute("""
             UPDATE conversations SET state = ?, language = ?, pending_action = ?,
                 updated_at = CURRENT_TIMESTAMP WHERE id = ?
@@ -258,6 +265,8 @@ def execute_action(conversation, message_id, pending):
     # Existing in-flight confirmations from the previous version still work.
     action = pending.get("action_type") or "reattempt"
     payload = pending.get("payload", pending)
+    if not allowed_action(policy_for(conversation.get("brand")), action):
+        return save_reply(cid, DENIED[lang], "HUMAN_TAKEOVER", lang)
     if action == "reattempt":
         if not valid_date(datetime.fromisoformat(payload["date"]).date()):
             return save_reply(cid, say(lang, "invalid"), "COLLECTING_DETAILS", lang)
@@ -316,6 +325,8 @@ def execute_action(conversation, message_id, pending):
 
 def prepare_address(conversation, text, previous, language):
     cid = conversation["id"]
+    if not allowed_action(policy_for(conversation.get("brand")), "address_update"):
+        return save_reply(cid, DENIED[language], "HUMAN_TAKEOVER", language)
     payload = parse_address(text, previous)
     pending = {"action_type": "address_update", "payload": payload}
     if any(re.search(r"(?<!\d)\d{10,}(?!\d)", str(v)) for v in payload.values()):
@@ -377,7 +388,8 @@ def process_message(conversation_id, text):
             conn.execute("INSERT INTO timeline_events (conversation_id,event_type,details) VALUES (?, 'CUSTOMER_MESSAGE', NULL)", (conversation_id,))
 
         state = conversation["state"]
-        lang = local_language(text, conversation["language"] or "en")
+        policy = policy_for(conversation.get("brand"))
+        lang = allowed_language(policy, local_language(text, conversation["language"] or "en"), conversation["language"])
         conversation["language"] = lang
         norm = normalize(text)
 
@@ -403,6 +415,8 @@ def process_message(conversation_id, text):
                 }
             )
         ):
+            if not allowed_action(policy, "rto"):
+                return save_reply(conversation_id, DENIED[lang], "HUMAN_TAKEOVER", lang)
             pending = {
                 "action_type": "rto",
                 "payload": {
@@ -431,7 +445,7 @@ def process_message(conversation_id, text):
         except Exception as exc:
             print("Intent classification:", type(exc).__name__)
             return save_reply(conversation_id, say(lang, "redirect"), "COLLECTING_DETAILS", lang, prior or None)
-        lang = result.language
+        lang = allowed_language(policy, result.language, lang)
         conversation["language"] = lang
         intent = result.intent
 
@@ -448,17 +462,21 @@ def process_message(conversation_id, text):
         if intent == "address_update":
             return prepare_address(conversation, text, prior.get("payload", {}), lang)
         if intent in ("rto", "prepaid"):
+            if not allowed_action(policy, intent):
+                return save_reply(conversation_id, DENIED[lang], "HUMAN_TAKEOVER", lang)
             payload = {"reason": "Customer confirmed refusal"} if intent == "rto" else {}
             pending = {"action_type": intent, "payload": payload}
             return save_reply(conversation_id, say(lang, intent + "_confirm"), "AWAITING_CONFIRMATION", lang, pending)
 
         if intent == "reschedule" or (prior.get("action_type") == "reattempt" and
                                      (result.day_offset is not None or result.slot is not None)):
+            if not allowed_action(policy, "reattempt"):
+                return save_reply(conversation_id, DENIED[lang], "HUMAN_TAKEOVER", lang)
             data = prior.get("payload", {}).copy() if prior.get("action_type") == "reattempt" else {}
             if result.day_offset is not None:
                 if result.day_offset not in range(4):
                     return save_reply(conversation_id, say(lang, "invalid"), "COLLECTING_DETAILS", lang)
-                date_value = datetime.now(IST).date() + timedelta(days=result.day_offset)
+                date_value = today_ist() + timedelta(days=result.day_offset)
                 if not valid_date(date_value):
                     return save_reply(conversation_id, say(lang, "invalid"), "COLLECTING_DETAILS", lang)
                 data["date"] = date_value.isoformat()

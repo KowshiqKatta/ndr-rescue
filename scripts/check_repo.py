@@ -15,7 +15,7 @@ def git(*args):
     return subprocess.run(["git", *args], cwd=ROOT, check=True, capture_output=True).stdout
 
 values = dotenv_values(ROOT / ".env")
-secret_names = ("TMS_API_KEY", "TMS_CREDENTIAL_SECRET", "OPENAI_API_KEY", "OPS_PASSWORD")
+secret_names = ("TMS_API_KEY", "TMS_CREDENTIAL_SECRET", "OPENAI_API_KEY", "OPS_PASSWORD", "TWILIO_AUTH_TOKEN", "VOICE_TEST_TO", "TWILIO_FROM")
 secrets = [
     (name, str(values.get(name) or os.environ.get(name) or "").encode())
     for name in secret_names

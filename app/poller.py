@@ -47,6 +47,10 @@ def sync_next_page():
                         exists = conn.execute("SELECT 1 FROM conversations WHERE tenant_scope=? AND ndr_id=?", (scope, ndr_id)).fetchone()
                         suppressed = conn.execute("SELECT 1 FROM shipment_optouts WHERE tenant_scope=? AND awb=?", (scope, awb)).fetchone()
                     if exists:
+                        if event.get("brand"):
+                            with get_db() as conn:
+                                conn.execute("UPDATE conversations SET brand=? WHERE tenant_scope=? AND ndr_id=? AND brand=''",
+                                             (str(event["brand"])[:100], scope, ndr_id))
                         skipped += 1
                         continue
                     # Never initiate contact if the sandbox shipment has already opted out.

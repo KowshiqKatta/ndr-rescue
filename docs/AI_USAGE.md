@@ -19,3 +19,11 @@ Verification and corrections performed during the build:
 The full 300-conversation evaluation and production ROI measurement have not been performed. Do not publish credentials, customer PII, raw datasets or database files.
 
 - AI-assisted review identified a shipment-level timeline improvement. The developer implemented and tested aggregation across NDRs with tenant isolation. All 26 automated tests passed in 1.700 seconds.
+
+
+- AI assisted implementation of the isolated corpus evaluator with token-usage
+  cost estimation, brand policy validation and a single-attempt, test-only
+  Twilio escalation after the one reminder. The assistant ran all 34 offline
+  regression tests successfully in the development workspace. The developer
+  verified native Hindi and Tamil rescheduling live; the full real-model
+  corpus run and app-triggered provider call are separate pending checks.

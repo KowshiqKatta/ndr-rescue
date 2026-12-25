@@ -32,7 +32,7 @@ def get_db():
         conn.close()
 
 
-def init_database():
+def init_database(quiet=False):
 
     with get_db() as conn:
 
@@ -43,6 +43,7 @@ def init_database():
                 ndr_id TEXT NOT NULL,
                 awb TEXT NOT NULL,
                 language TEXT,
+                brand TEXT NOT NULL DEFAULT '',
                 state TEXT NOT NULL DEFAULT 'INITIATED',
                 pending_action TEXT,
                 created_at TEXT DEFAULT CURRENT_TIMESTAMP,
@@ -120,7 +121,13 @@ def init_database():
             SELECT tenant_scope, awb FROM conversations WHERE state = 'OPTED_OUT';
         """)
 
-    print("Database initialised successfully.")
+        # Preserve existing persistent volumes; brand was not stored in v1.
+        columns = {r["name"] for r in conn.execute("PRAGMA table_info(conversations)")}
+        if "brand" not in columns:
+            conn.execute("ALTER TABLE conversations ADD COLUMN brand TEXT NOT NULL DEFAULT ''")
+
+    if not quiet:
+        print("Database initialised successfully.")
 
 
 if __name__ == "__main__":

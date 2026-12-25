@@ -1,0 +1,60 @@
+{
+  "default": {
+    "tone": "neutral",
+    "languages": [
+      "en",
+      "hinglish",
+      "hi",
+      "ta"
+    ],
+    "allowed_actions": [
+      "reattempt",
+      "address_update",
+      "prepaid",
+      "rto"
+    ]
+  },
+  "brands": {
+    "boAt": {
+      "tone": "warm"
+    },
+    "Bewakoof": {
+      "tone": "warm"
+    },
+    "Mamaearth": {
+      "tone": "formal"
+    },
+    "Plum": {
+      "tone": "warm"
+    },
+    "Snitch": {
+      "tone": "formal"
+    },
+    "example-restricted-demo": {
+      "tone": "formal",
+      "languages": [
+        "en",
+        "hi"
+      ],
+      "allowed_actions": [
+        "reattempt",
+        "rto"
+      ]
+    },
+    "The Souled Store": {
+      "tone": "warm"
+    },
+    "Bombay Shaving Co": {
+      "tone": "formal"
+    },
+    "Lenskart Lite": {
+      "tone": "formal"
+    },
+    "Sugar Cosmetics": {
+      "tone": "warm"
+    },
+    "Wakefit": {
+      "tone": "warm"
+    }
+  }
+}

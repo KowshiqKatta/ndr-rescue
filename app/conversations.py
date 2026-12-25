@@ -4,6 +4,7 @@ import uuid
 
 from cryptography.fernet import Fernet
 from app.database import get_db
+from app.brand_config import policy_for, allowed_language, allowed_action, style_reply, GENERIC
 
 
 OPENINGS = {
@@ -64,15 +65,22 @@ def get_initial_message(event):
     customer = event.get("customer") or {}
     language = customer.get("preferred_language") or "en"
 
-    language = language if language in OPENINGS else "en"
+    policy = policy_for(event.get("brand"))
+    language = allowed_language(policy, language)
     templates = OPENINGS[language]
+    reason = event["reason_code"]
+    advertised = {
+        "CUSTOMER_NOT_REACHABLE": ("reattempt",),
+        "FUTURE_DELIVERY_REQUESTED": ("reattempt",),
+        "ADDRESS_ISSUE": ("address_update",),
+        "CUSTOMER_REFUSED": ("reattempt", "rto"),
+        "COD_NOT_READY": ("prepaid", "reattempt"),
+    }.get(reason, ())
+    message = templates.get(reason, GENERIC[language])
+    if any(not allowed_action(policy, action) for action in advertised):
+        message = GENERIC[language]
+    return language, style_reply(policy, language, message)
 
-    message = templates.get(
-        event["reason_code"],
-        "How can we help you complete your delivery?"
-    )
-
-    return language, message
 
 
 def get_tenant_key(tenant_scope):
@@ -110,6 +118,7 @@ def start_conversation(event, api_key, opted_out=False):
     ).decode()
 
     language, message = get_initial_message(event)
+    brand = str(event.get("brand") or "")[:100]
 
     with get_db() as conn:
 
@@ -144,6 +153,8 @@ def start_conversation(event, api_key, opted_out=False):
         if existing:
 
             conversation_id = existing["id"]
+            if brand:
+                conn.execute("UPDATE conversations SET brand=? WHERE id=? AND brand=''", (brand, conversation_id))
 
             if suppressed or existing["state"] in ("OPTED_OUT", "RESOLVED", "CLOSED"):
                 return {"conversation_id": conversation_id, "messages": []}
@@ -168,8 +179,8 @@ def start_conversation(event, api_key, opted_out=False):
         conn.execute(
             """
             INSERT INTO conversations
-            (id, tenant_scope, ndr_id, awb, language, state)
-            VALUES (?, ?, ?, ?, ?, ?)
+            (id, tenant_scope, ndr_id, awb, language, brand, state)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 conversation_id,
@@ -177,6 +188,7 @@ def start_conversation(event, api_key, opted_out=False):
                 event["ndr_id"],
                 event["awb"],
                 language,
+                brand,
                 "OPTED_OUT" if suppressed else "COLLECTING_DETAILS"
             )
         )

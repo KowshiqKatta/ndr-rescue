@@ -1,12 +1,11 @@
 import os
 from typing import Literal
 
-from openai import OpenAI
 from pydantic import BaseModel
-from datetime import datetime, timedelta, timezone
-
+from datetime import datetime, date
 import re
-from datetime import date
+from app.clock import today_ist
+from app.eval_usage import active_usage
 
 class CustomerIntent(BaseModel):
 
@@ -181,39 +180,41 @@ def explicit_date_offset(text, today):
 
 def analyze_message(text, current_language="en"):
 
-    client = OpenAI(
-        timeout=20.0,
-        max_retries=1
-    )
-
     safe_text = mask_for_llm(text)
-    today = datetime.now(
-        timezone(timedelta(hours=5, minutes=30))
-    ).date()
+    today = today_ist()
     offset = explicit_date_offset(text, today)
-    response = client.responses.parse(
-        model=os.environ["OPENAI_MODEL"],
-        input=[
-            {
-                "role": "system",
-                "content": SYSTEM_PROMPT
-            },
-            {
-                "role": "user",
-                "content": (
-                    f"Current date in IST: {today.isoformat()}\n"
-                    f"Current weekday: {today:%A}\n"
-                    f"Current language: {current_language}\n"
-                    f"Locally extracted explicit date offset: {offset}\n"
-                    f"Customer message: {safe_text}"
-                )
-            }
-        ],
-        text_format=CustomerIntent,
-        reasoning={"effort": "low"},
-        max_output_tokens=800,
-        store=False
+    user_text = (
+        f"Current date in IST: {today.isoformat()}\n"
+        f"Current weekday: {today:%A}\n"
+        f"Current language: {current_language}\n"
+        f"Locally extracted explicit date offset: {offset}\n"
+        f"Customer message: {safe_text}"
     )
+    usage = active_usage.get()
+    if usage is not None:
+        usage.before_call(SYSTEM_PROMPT, user_text, 800)
+    client = None
+    try:
+        from openai import OpenAI
+        client = OpenAI(timeout=20.0, max_retries=0 if usage is not None else 1)
+        response = client.responses.parse(
+            model=os.environ["OPENAI_MODEL"],
+            input=[{"role": "system", "content": SYSTEM_PROMPT},
+                   {"role": "user", "content": user_text}],
+            text_format=CustomerIntent,
+            reasoning={"effort": "low"},
+            max_output_tokens=800,
+            store=False
+        )
+        if usage is not None:
+            usage.record(response)
+    except Exception:
+        if usage is not None:
+            usage.failed_calls += 1
+        raise
+    finally:
+        if client is not None:
+            client.close()
 
     if response.output_parsed is None:
         raise ValueError("No valid structured output")

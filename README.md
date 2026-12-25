@@ -25,7 +25,7 @@ No TMS or OpenAI API credentials are required to access the dashboard.
 | M5 Operations console | Deployed dashboard with automatic polling, filters, conversation history, timeline, write-backs and verified human takeover with operator replies. |
 | M6 Safety | Local masking, confirmation gates and deterministic STOP. Remote opted_out=True and CUSTOMER_OPTED_OUT event independently verified. |
 | Engineering | Public Railway deployment, persistent SQLite volume, single worker, 26/26 offline tests passed and basic repository secret scan passed. |
-| Optional evaluations | 55/55 address extraction on supplied address examples (not full end-to-end/hidden evaluation); complete 300-conversation run and cost-per-rescue remain future work |
+| Optional evaluations | 55/55 address extraction on supplied address examples (not full end-to-end/hidden evaluation); full replay harness implemented; see G1 below for the actual run and cost calculation |
 
 ## Stack
 
@@ -97,8 +97,70 @@ See [deployment steps](DEPLOYMENT.md). Use a single process and a persistent SQL
 
 ## Validation and limitations
 
-On 25 December 2026, all 25 automated tests passed twice in the developer environment. After adding the shipment-level timeline regression test, all 26 tests passed in 1.700 seconds. Manual live tests additionally verified deployed workflows and persistence. The tests mock TMS and LLM in order to exercise orchestration reliably. Free-host cold starts and usage limits remain deployment risks. The web channel simulates WhatsApp; no actual outbound messaging is sent. Rescue action rate is a proxy, not actual completed delivery, RTO reduction, or realized savings. The local parser handles structured address forms and may require clarification for other formats. Full evaluation, automated pending-write reconciliation, flexible operator replies, webhook prioritization and production access control are next steps.
+On 25 December 2026, all 25 automated tests passed twice in the developer environment. After adding the shipment-level timeline regression test, all 26 tests passed in 1.700 seconds. Manual live tests additionally verified deployed workflows and persistence. The tests mock TMS and LLM in order to exercise orchestration reliably. Free-host cold starts and usage limits remain deployment risks. The web channel simulates WhatsApp; no actual outbound messaging is sent. Rescue action rate is a proxy, not actual completed delivery, RTO reduction, or realized savings. The local parser handles structured address forms and may require clarification for other formats. Full evaluation execution, automated pending-write reconciliation, flexible operator replies, webhook prioritization and production access control remain verification or follow-up work.
 
 [Architecture](ARCHITECTURE.md) · [Discovery](docs/discovery.md) · [AI usage log](docs/AI_USAGE.md)
 
 The operations console aggregates timeline events across all NDR conversations sharing the same AWB and tenant.
+
+
+## Optional requirements: G1, G2 and voice
+
+### G1 — corpus evaluation and estimated cost
+
+Replay the original supplied 300-conversation pack through the actual agent,
+using real OpenAI classification and a fresh SQLite/TMS fixture per case.
+No original data is committed, no sandbox shipment is mutated, and no customer
+message/address/phone is written to the evaluation report. An evaluation-only
+frozen Monday makes the relative date labels reproducible. The fixture accepts
+valid PIN syntax; real TMS serviceability is tested separately.
+The report includes exact action/date/slot/address accuracy, per-outcome and
+per-language results, token counts, estimated INR cost, rescue action count
+and cost per correct verified rescue action. This is **not** actual physical
+delivery success or an invoice from the model provider.
+
+Example (PowerShell; adjust pack path and confirm your model's current rates;
+rates below assume ₹100/USD and standard GPT-6 Luna prices):
+```powershell
+python -m scripts.evaluate --pack "C:\path\to\dellivery_pack_v1.1.zip" --max-cost-inr 80 --input-inr-per-million 10 --output-inr-per-million 50 --cached-inr-per-million 1 --output data/eval_report.json
+```
+Uses your configured model, real API credits and an estimated budget guard;
+provider retries are disabled in evaluation. The ₹80 estimated cap leaves
+headroom against a ₹100 budget, but actual FX, taxes and failed-call charging
+may differ. Use `--resume` with identical arguments after a partial run.
+Use `--other-cost-inr` for a known non-model expense assumption. Report data is
+ignored by Git. A complete 300-case accuracy result is only claimed after a
+real completed run; a partial run is explicitly identified.
+
+### G2 — configurable brand policy
+
+`app/brand_policies.json` includes a validated default and illustrative brand
+profiles. Each profile can override `tone`, `languages` and `allowed_actions`.
+Every brand inherits the default options unless overridden, including STOP
+which cannot be disabled. Disallowed actions go to operations, including if
+the policy changes after the customer proposal. Unsupported languages fall back
+to an allowed language. The restricted demo profile is illustrative, **not** a
+claim about real brands' policies. Reload configuration on process restart.
+New NDRs persist the brand; old conversations are safely migrated and poll
+revisits backfill missing brand metadata. The operations detail shows the brand.
+
+### Bonus — outbound voice
+
+The reminder worker can place **one** actual outbound call after a no-reply case
+receives its single reminder and is handed off to operations. It never dials
+seeded customer phone numbers. It is disabled by default and only works for
+the explicitly armed demo AWB and a privately configured, provider-verified,
+opted-in test number. Remote and local opt-out are checked, and an uncertain
+provider response is not retried. The shipment timeline records request,
+acceptance/failure/unknown. A Twilio accepted/queued status does not prove a
+phone was answered; verify independently in Twilio Voice Logs and on the
+recipient device. The new Twilio trial supports its pre-defined text-to-speech
+template; a custom generic delivery message is optional if the account
+supports it. No actual outbound marketing or arbitrary customer calling.
+See [voice setup](docs/VOICE_DEMO.md).
+
+Hindi and Tamil native-script rescheduling and the updated shipment timeline
+were successfully verified on the deployed application on 25 December 2026.
+The optional-feature changes passed 34 offline tests in the development
+workspace; the live 300-case run and app-triggered voice call are pending
+verification by the developer.

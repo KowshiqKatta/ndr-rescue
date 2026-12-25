@@ -135,7 +135,7 @@ def conversation_list(
     with get_db() as conn:
         # SQL filters are parameterized. Never return encrypted credentials/payloads.
         base = """WITH items AS (
-            SELECT c.id,c.awb,c.ndr_id,c.language,c.created_at,c.updated_at,
+            SELECT c.id,c.awb,c.ndr_id,c.language,c.brand,c.created_at,c.updated_at,
               CASE WHEN EXISTS(SELECT 1 FROM shipment_optouts o WHERE o.tenant_scope=c.tenant_scope AND o.awb=c.awb)
                    THEN 'OPTED_OUT' ELSE c.state END AS state,
               COALESCE((SELECT details FROM timeline_events t WHERE t.conversation_id=c.id
@@ -174,7 +174,7 @@ def conversation_detail(cid: str):
         """, (c["tenant_scope"], c["awb"]))]
         actions = [dict(r) for r in conn.execute("SELECT action_type,status,created_at,updated_at FROM actions WHERE conversation_id=? ORDER BY created_at,rowid", (cid,))]
         return {"id":cid,"awb":c["awb"],"ndr_id":c["ndr_id"],"language":c["language"],
-                "state":effective_state(conn,c),"messages":messages,"timeline":timeline,"actions":actions}
+                "state":effective_state(conn,c),"brand":c["brand"],"messages":messages,"timeline":timeline,"actions":actions}
 
 
 class StartRequest(BaseModel):

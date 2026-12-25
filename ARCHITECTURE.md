@@ -111,3 +111,21 @@ The tenant scope derives from a hash of the sandbox key. One shipment may have m
 - Human takeover, operator replies and remote opt-out were verified during the deployed sandbox tests.
 
 The shipment timeline aggregates locally recorded events across all NDR conversations for the same tenant and AWB, while conversation messages remain individually scoped.
+
+
+## Optional capabilities
+
+- **Evaluation:** private pack replay, a context-local reference date and token
+  collector, one isolated SQLite file and TMS fixture per conversation,
+  expected-label scoring after execution, aggregate report without PII. API
+  classification remains real; the TMS fixture deliberately makes no live
+  writes. No claim of production delivery outcomes or actual billed cost.
+- **Brand configuration:** persisted brand metadata, validated default and
+  named profiles, controlled localized courtesy templates, allowed-language
+  fallback and action gates before proposal and again before write. STOP
+  bypasses brand limits. Old records backfill brand as polling revisits them.
+- **Voice:** after reminder and no-reply handoff commits, the worker checks the
+  explicit test AWB, demo tenant, no customer reply, local/remote opt-out and
+  durable request marker. Then it sends a single request to Twilio; no blind
+  retries after a lost acknowledgement. Only the opted-in configured test
+  recipient is dialed; no seeded telephone number is used.
